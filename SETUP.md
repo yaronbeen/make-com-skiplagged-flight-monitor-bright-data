@@ -51,6 +51,9 @@ Bright Data MCP is a free AI-powered web scraping tool that connects directly to
    - Import the provided `google-sheets-template.csv`, **OR**
    - Create a blank sheet with headers: `source_url`, `route`, `date`, `cheapest_price`, `currency`, `prices_found_count`, `status`
 5. Update the **Spreadsheet ID** in the module to point to your new sheet
+6. Ensure the sheet name is **Sheet1** (or update the module to match your sheet name)
+
+> **How to find your Spreadsheet ID**: Open your Google Sheet in a browser. The URL looks like `https://docs.google.com/spreadsheets/d/YOUR_SPREADSHEET_ID/edit`. Copy the long string between `/d/` and `/edit`.
 
 ## 4. Configure Input Variables
 
@@ -82,12 +85,13 @@ The automation validates inputs with regex before scraping:
 
 ## 6. Troubleshooting
 
-| Issue                        | Solution                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------- |
-| MCP connection fails         | Verify your Bright Data token is correct and hasn't expired                |
-| "Invalid URL" logged         | Check that Source_URL, Route, and Date match the required regex patterns   |
-| No prices found              | Skiplagged may not have flights for that route/date. Try a popular route   |
-| Status is not "success"      | The MCP scraped the page but found no visible prices. Try a different date |
-| Invalid JSON errors          | The MCP response format may vary. Check the error handler output           |
-| Google Sheets not updating   | Verify the spreadsheet ID and sheet name match your configuration          |
-| MCP retried and still failed | Check Bright Data dashboard for credit balance and service status          |
+| Issue                        | Solution                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| MCP connection fails         | Verify your Bright Data token is correct and hasn't expired                        |
+| "Invalid URL" logged         | Check that Source_URL, Route, and Date match the required regex patterns           |
+| No prices found              | Skiplagged may not have flights for that route/date. Try a popular route           |
+| Status is not "success"      | The MCP scraped the page but found no visible prices. Try a different date         |
+| Invalid JSON errors          | The MCP response format may vary. Check the error handler output                   |
+| Google Sheets not updating   | Verify the spreadsheet ID and sheet name match your configuration                  |
+| Can't find error details     | Click the error handler module (pink) after a failed run to see captured variables |
+| MCP retried and still failed | Check Bright Data dashboard for credit balance and service status                  |
