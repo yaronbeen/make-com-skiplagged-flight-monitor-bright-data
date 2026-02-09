@@ -1,0 +1,1280 @@
+{
+    "name": "scrape cheap flights from skiplagged",
+    "flow": [
+        {
+            "id": 9,
+            "module": "util:SetVariables",
+            "version": 1,
+            "parameters": {},
+            "mapper": {
+                "variables": [
+                    {
+                        "name": "Source_URL",
+                        "value": "https://skiplagged.com/flights/NYC/LAX/2026-02-04"
+                    },
+                    {
+                        "name": "Route",
+                        "value": "NYC/LAX"
+                    },
+                    {
+                        "name": "Date",
+                        "value": "2026-02-04"
+                    }
+                ],
+                "scope": "roundtrip"
+            },
+            "metadata": {
+                "designer": {
+                    "x": -388,
+                    "y": 209,
+                    "name": "Build Search Inputs (URL, Route, Date)"
+                },
+                "restore": {
+                    "expect": {
+                        "variables": {
+                            "items": [
+                                null,
+                                null,
+                                null
+                            ]
+                        },
+                        "scope": {
+                            "label": "One cycle"
+                        }
+                    }
+                },
+                "expect": [
+                    {
+                        "name": "variables",
+                        "type": "array",
+                        "label": "Variables",
+                        "spec": [
+                            {
+                                "name": "name",
+                                "label": "Variable name",
+                                "type": "text",
+                                "required": true
+                            },
+                            {
+                                "name": "value",
+                                "label": "Variable value",
+                                "type": "any"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "scope",
+                        "type": "select",
+                        "label": "Variable lifetime",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                "roundtrip",
+                                "execution"
+                            ]
+                        }
+                    }
+                ],
+                "interface": [
+                    {
+                        "name": "Source_URL",
+                        "label": "Source_URL",
+                        "type": "any"
+                    },
+                    {
+                        "name": "Route",
+                        "label": "Route",
+                        "type": "any"
+                    },
+                    {
+                        "name": "Date",
+                        "label": "Date",
+                        "type": "any"
+                    }
+                ]
+            }
+        },
+        {
+            "id": 10,
+            "module": "builtin:BasicRouter",
+            "version": 1,
+            "parameters": {
+                "else": 1
+            },
+            "mapper": null,
+            "metadata": {
+                "designer": {
+                    "x": 50,
+                    "y": 203,
+                    "name": "flow control (match format )"
+                }
+            },
+            "routes": [
+                {
+                    "flow": [
+                        {
+                            "id": 18,
+                            "module": "mcp-client:DoAnAction",
+                            "version": 1,
+                            "parameters": {
+                                "account": "YOUR_MCP_CONNECTION_ID"
+                            },
+                            "filter": {
+                                "name": "",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{9.Source_URL}}",
+                                            "o": "text:pattern",
+                                            "b": "^https:\\/\\/skiplagged\\.com\\/flights\\/[A-Z]{3}\\/[A-Z]{3}\\/\\d{4}-\\d{2}-\\d{2}$"
+                                        },
+                                        {
+                                            "a": "{{9.Route}}",
+                                            "o": "text:pattern",
+                                            "b": "^[A-Z]{3}\\/[A-Z]{3}$"
+                                        },
+                                        {
+                                            "a": "{{9.Date}}",
+                                            "o": "text:pattern",
+                                            "b": "^\\d{4}-\\d{2}-\\d{2}$"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "tools": [
+                                    "search_engine",
+                                    "scrape_as_markdown",
+                                    "search_engine_batch",
+                                    "scrape_batch"
+                                ],
+                                "prompt": "Open and fully load this page: {{9.Source_URL}}\r\n\r\nFind all visible flight prices on the page.\r\nIf prices exist, return the lowest price.\r\nIf no visible prices exist, check JSON-LD structured data and use its lowest price if available.\r\n\r\nReturn ONLY a valid raw JSON object (no text, no markdown, no backticks, no explanation).\r\n\r\nThe JSON must be exactly in this format:\r\n\r\n{\r\n  \"source_url\": \"{{9.Source_URL}}\",\r\n  \"route\": \"{{9.Route}}\",\r\n  \"date\": \"{{9.Date}}\",\r\n  \"cheapest_price\": 0,\r\n  \"currency\": \"\",\r\n  \"prices_found_count\": 0,\r\n  \"status\": \"\"\r\n}",
+                                "disableSystemPrompt": false
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 413,
+                                    "y": 102,
+                                    "name": "Get Cheapest Flight (MCP)"
+                                },
+                                "restore": {
+                                    "parameters": {
+                                        "account": {
+                                            "label": "My MCP connection (mcp.brightdata.com [Token] [sse])",
+                                            "data": {
+                                                "scoped": "true",
+                                                "connection": "mcp"
+                                            }
+                                        }
+                                    },
+                                    "expect": {
+                                        "tools": {
+                                            "mode": "chose",
+                                            "label": [
+                                                "Search engineScrape search results from Google, Bing or Yandex. Returns SERP results in JSON or Markdown (URL, title, description), Ideal for gathering current information, news, and detailed search results.",
+                                                "Scrape as markdownScrape a single webpage URL with advanced options for content extraction and get back the results in MarkDown language. This tool can unlock any webpage even if it uses bot detection or CAPTCHA.",
+                                                "Search engine batchRun multiple search queries simultaneously. Returns JSON for Google, Markdown for Bing/Yandex.",
+                                                "Scrape batchScrape multiple webpages URLs with advanced options for content extraction and get back the results in MarkDown language. This tool can unlock any webpage even if it uses bot detection or CAPTCHA."
+                                            ]
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "account",
+                                        "type": "account:mcp",
+                                        "label": "Connection",
+                                        "required": true
+                                    }
+                                ],
+                                "expect": [
+                                    {
+                                        "name": "tools",
+                                        "type": "select",
+                                        "label": "Tools",
+                                        "required": true,
+                                        "multiple": true
+                                    },
+                                    {
+                                        "name": "prompt",
+                                        "type": "text",
+                                        "label": "Task",
+                                        "required": true
+                                    },
+                                    {
+                                        "name": "disableSystemPrompt",
+                                        "type": "boolean",
+                                        "label": "Disable system prompt",
+                                        "required": true
+                                    }
+                                ]
+                            },
+                            "onerror": [
+                                {
+                                    "id": 24,
+                                    "module": "util:SetVariables",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {
+                                        "variables": [
+                                            {
+                                                "name": "error_source",
+                                                "value": "MCP"
+                                            },
+                                            {
+                                                "name": "error_message",
+                                                "value": "{{18.error.message}}"
+                                            }
+                                        ],
+                                        "scope": "roundtrip"
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 798,
+                                            "y": 264,
+                                            "name": "MCP Error Info"
+                                        },
+                                        "restore": {
+                                            "expect": {
+                                                "variables": {
+                                                    "items": [
+                                                        null,
+                                                        null
+                                                    ]
+                                                },
+                                                "scope": {
+                                                    "label": "One cycle"
+                                                }
+                                            }
+                                        },
+                                        "expect": [
+                                            {
+                                                "name": "variables",
+                                                "type": "array",
+                                                "label": "Variables",
+                                                "spec": [
+                                                    {
+                                                        "name": "name",
+                                                        "label": "Variable name",
+                                                        "type": "text",
+                                                        "required": true
+                                                    },
+                                                    {
+                                                        "name": "value",
+                                                        "label": "Variable value",
+                                                        "type": "any"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "name": "scope",
+                                                "type": "select",
+                                                "label": "Variable lifetime",
+                                                "required": true,
+                                                "validate": {
+                                                    "enum": [
+                                                        "roundtrip",
+                                                        "execution"
+                                                    ]
+                                                }
+                                            }
+                                        ],
+                                        "interface": [
+                                            {
+                                                "name": "error_source",
+                                                "label": "error_source",
+                                                "type": "any"
+                                            },
+                                            {
+                                                "name": "error_message",
+                                                "label": "error_message",
+                                                "type": "any"
+                                            }
+                                        ]
+                                    }
+                                },
+                                {
+                                    "id": 25,
+                                    "module": "builtin:Break",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {
+                                        "retry": true,
+                                        "count": "1",
+                                        "interval": "1"
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1171,
+                                            "y": 272,
+                                            "name": "stop the execution"
+                                        },
+                                        "restore": {
+                                            "expect": {
+                                                "retry": {
+                                                    "mode": "chose"
+                                                }
+                                            }
+                                        },
+                                        "expect": [
+                                            {
+                                                "name": "retry",
+                                                "type": "boolean",
+                                                "label": "Automatically complete execution",
+                                                "required": true
+                                            },
+                                            {
+                                                "name": "count",
+                                                "type": "uinteger",
+                                                "label": "Number of attempts",
+                                                "validate": {
+                                                    "min": 1,
+                                                    "max": 10000
+                                                },
+                                                "required": true
+                                            },
+                                            {
+                                                "name": "interval",
+                                                "type": "uinteger",
+                                                "label": "Interval between attempts",
+                                                "validate": {
+                                                    "min": 1,
+                                                    "max": 44640
+                                                },
+                                                "required": true
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 22,
+                            "module": "json:ParseJSON",
+                            "version": 1,
+                            "parameters": {
+                                "type": 273440
+                            },
+                            "mapper": {
+                                "json": "{{18.result}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 790,
+                                    "y": -115,
+                                    "name": "Parse MCP Result JSON"
+                                },
+                                "restore": {
+                                    "parameters": {
+                                        "type": {
+                                            "label": "cheap flight"
+                                        }
+                                    }
+                                },
+                                "parameters": [
+                                    {
+                                        "name": "type",
+                                        "type": "udt",
+                                        "label": "Data structure"
+                                    }
+                                ],
+                                "expect": [
+                                    {
+                                        "name": "json",
+                                        "type": "text",
+                                        "label": "JSON string",
+                                        "required": true
+                                    }
+                                ],
+                                "interface": [
+                                    {
+                                        "name": "type",
+                                        "label": "Type",
+                                        "help": "",
+                                        "type": "text",
+                                        "default": null,
+                                        "required": false,
+                                        "multiline": false
+                                    },
+                                    {
+                                        "name": "properties",
+                                        "label": "Properties",
+                                        "help": "",
+                                        "type": "collection",
+                                        "spec": [
+                                            {
+                                                "name": "source_url",
+                                                "label": "Source URL",
+                                                "help": "",
+                                                "type": "collection",
+                                                "spec": [
+                                                    {
+                                                        "name": "type",
+                                                        "label": "Type",
+                                                        "help": "",
+                                                        "type": "text",
+                                                        "default": null,
+                                                        "required": false,
+                                                        "multiline": false
+                                                    }
+                                                ],
+                                                "required": false
+                                            },
+                                            {
+                                                "name": "route",
+                                                "label": "Route",
+                                                "help": "",
+                                                "type": "collection",
+                                                "spec": [
+                                                    {
+                                                        "name": "type",
+                                                        "label": "Type",
+                                                        "help": "",
+                                                        "type": "text",
+                                                        "default": null,
+                                                        "required": false,
+                                                        "multiline": false
+                                                    }
+                                                ],
+                                                "required": false
+                                            },
+                                            {
+                                                "name": "date",
+                                                "label": "Date",
+                                                "help": "",
+                                                "type": "collection",
+                                                "spec": [
+                                                    {
+                                                        "name": "type",
+                                                        "label": "Type",
+                                                        "help": "",
+                                                        "type": "text",
+                                                        "default": null,
+                                                        "required": false,
+                                                        "multiline": false
+                                                    }
+                                                ],
+                                                "required": false
+                                            },
+                                            {
+                                                "name": "cheapest_price",
+                                                "label": "Cheapest price",
+                                                "help": "",
+                                                "type": "collection",
+                                                "spec": [
+                                                    {
+                                                        "name": "type",
+                                                        "label": "Type",
+                                                        "help": "",
+                                                        "type": "text",
+                                                        "default": null,
+                                                        "required": false,
+                                                        "multiline": false
+                                                    }
+                                                ],
+                                                "required": false
+                                            },
+                                            {
+                                                "name": "currency",
+                                                "label": "Currency",
+                                                "help": "",
+                                                "type": "collection",
+                                                "spec": [
+                                                    {
+                                                        "name": "type",
+                                                        "label": "Type",
+                                                        "help": "",
+                                                        "type": "text",
+                                                        "default": null,
+                                                        "required": false,
+                                                        "multiline": false
+                                                    }
+                                                ],
+                                                "required": false
+                                            },
+                                            {
+                                                "name": "prices_found_count",
+                                                "label": "Prices found count",
+                                                "help": "",
+                                                "type": "collection",
+                                                "spec": [
+                                                    {
+                                                        "name": "type",
+                                                        "label": "Type",
+                                                        "help": "",
+                                                        "type": "text",
+                                                        "default": null,
+                                                        "required": false,
+                                                        "multiline": false
+                                                    }
+                                                ],
+                                                "required": false
+                                            },
+                                            {
+                                                "name": "status",
+                                                "label": "Status",
+                                                "help": "",
+                                                "type": "collection",
+                                                "spec": [
+                                                    {
+                                                        "name": "type",
+                                                        "label": "Type",
+                                                        "help": "",
+                                                        "type": "text",
+                                                        "default": null,
+                                                        "required": false,
+                                                        "multiline": false
+                                                    }
+                                                ],
+                                                "required": false
+                                            }
+                                        ],
+                                        "required": false
+                                    },
+                                    {
+                                        "name": "required",
+                                        "label": "Required",
+                                        "help": "",
+                                        "type": "array",
+                                        "spec": {
+                                            "type": "text",
+                                            "default": null,
+                                            "required": false,
+                                            "multiline": false
+                                        },
+                                        "required": false
+                                    }
+                                ]
+                            },
+                            "onerror": [
+                                {
+                                    "id": 26,
+                                    "module": "util:SetVariables",
+                                    "version": 1,
+                                    "parameters": {},
+                                    "mapper": {
+                                        "variables": [
+                                            {
+                                                "name": "error_source",
+                                                "value": "Parse JSON"
+                                            },
+                                            {
+                                                "name": "error_message",
+                                                "value": "{{22.error.message}}"
+                                            }
+                                        ],
+                                        "scope": "roundtrip"
+                                    },
+                                    "metadata": {
+                                        "designer": {
+                                            "x": 1140,
+                                            "y": -17,
+                                            "name": "Parse JSON info"
+                                        },
+                                        "restore": {
+                                            "expect": {
+                                                "variables": {
+                                                    "items": [
+                                                        null,
+                                                        null
+                                                    ]
+                                                },
+                                                "scope": {
+                                                    "label": "One cycle"
+                                                }
+                                            }
+                                        },
+                                        "expect": [
+                                            {
+                                                "name": "variables",
+                                                "type": "array",
+                                                "label": "Variables",
+                                                "spec": [
+                                                    {
+                                                        "name": "name",
+                                                        "label": "Variable name",
+                                                        "type": "text",
+                                                        "required": true
+                                                    },
+                                                    {
+                                                        "name": "value",
+                                                        "label": "Variable value",
+                                                        "type": "any"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "name": "scope",
+                                                "type": "select",
+                                                "label": "Variable lifetime",
+                                                "required": true,
+                                                "validate": {
+                                                    "enum": [
+                                                        "roundtrip",
+                                                        "execution"
+                                                    ]
+                                                }
+                                            }
+                                        ],
+                                        "interface": [
+                                            {
+                                                "name": "error_source",
+                                                "label": "error_source",
+                                                "type": "any"
+                                            },
+                                            {
+                                                "name": "error_message",
+                                                "label": "error_message",
+                                                "type": "any"
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "id": 23,
+                            "module": "builtin:BasicRouter",
+                            "version": 1,
+                            "parameters": {
+                                "else": 1
+                            },
+                            "mapper": null,
+                            "metadata": {
+                                "designer": {
+                                    "x": 1139,
+                                    "y": -241,
+                                    "name": "check status of MCP"
+                                }
+                            },
+                            "routes": [
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 27,
+                                            "module": "google-sheets:addRow",
+                                            "version": 2,
+                                            "parameters": {
+                                                "__IMTCONN__": "YOUR_GOOGLE_CONNECTION_ID"
+                                            },
+                                            "filter": {
+                                                "name": "",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{22.status}}",
+                                                            "o": "text:equal",
+                                                            "b": "success"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "mode": "select",
+                                                "insertUnformatted": false,
+                                                "valueInputOption": "USER_ENTERED",
+                                                "insertDataOption": "INSERT_ROWS",
+                                                "from": "drive",
+                                                "spreadsheetId": "YOUR_SPREADSHEET_ID",
+                                                "sheetId": "Sheet1",
+                                                "includesHeaders": true,
+                                                "values": {
+                                                    "0": "{{22.source_url}}",
+                                                    "1": "{{22.route}}",
+                                                    "2": "{{22.date}}",
+                                                    "3": "{{22.cheapest_price}}",
+                                                    "4": "{{22.currency}}",
+                                                    "5": "{{22.prices_found_count}}",
+                                                    "6": "{{22.status}}"
+                                                }
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1542,
+                                                    "y": -410,
+                                                    "name": "store cheap flight"
+                                                },
+                                                "restore": {
+                                                    "parameters": {
+                                                        "__IMTCONN__": {
+                                                            "label": "My Google connection (your-email@example.com)",
+                                                            "data": {
+                                                                "scoped": "true",
+                                                                "connection": "google"
+                                                            }
+                                                        }
+                                                    },
+                                                    "expect": {
+                                                        "mode": {
+                                                            "label": "Search by path"
+                                                        },
+                                                        "insertUnformatted": {
+                                                            "mode": "chose"
+                                                        },
+                                                        "valueInputOption": {
+                                                            "mode": "chose",
+                                                            "label": "User entered"
+                                                        },
+                                                        "insertDataOption": {
+                                                            "mode": "chose",
+                                                            "label": "Insert rows"
+                                                        },
+                                                        "from": {
+                                                            "label": "My Drive"
+                                                        },
+                                                        "spreadsheetId": {
+                                                            "path": [
+                                                                "make mcp ",
+                                                                "store cheap flights"
+                                                            ]
+                                                        },
+                                                        "sheetId": {
+                                                            "label": "Sheet1"
+                                                        },
+                                                        "includesHeaders": {
+                                                            "nested": [
+                                                                {
+                                                                    "name": "values",
+                                                                    "label": "Values",
+                                                                    "type": "collection",
+                                                                    "spec": [
+                                                                        {
+                                                                            "name": "0",
+                                                                            "label": "source_url (A)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "1",
+                                                                            "label": "route (B)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "2",
+                                                                            "label": "date (C)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "3",
+                                                                            "label": "cheapest_price (D)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "4",
+                                                                            "label": "currency (E)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "5",
+                                                                            "label": "prices_found_count (F)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "6",
+                                                                            "label": "status (G)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "7",
+                                                                            "label": "(H)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "8",
+                                                                            "label": "(I)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "9",
+                                                                            "label": "(J)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "10",
+                                                                            "label": "(K)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "11",
+                                                                            "label": "(L)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "12",
+                                                                            "label": "(M)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "13",
+                                                                            "label": "(N)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "14",
+                                                                            "label": "(O)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "15",
+                                                                            "label": "(P)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "16",
+                                                                            "label": "(Q)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "17",
+                                                                            "label": "(R)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "18",
+                                                                            "label": "(S)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "19",
+                                                                            "label": "(T)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "20",
+                                                                            "label": "(U)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "21",
+                                                                            "label": "(V)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "22",
+                                                                            "label": "(W)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "23",
+                                                                            "label": "(X)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "24",
+                                                                            "label": "(Y)",
+                                                                            "type": "text"
+                                                                        },
+                                                                        {
+                                                                            "name": "25",
+                                                                            "label": "(Z)",
+                                                                            "type": "text"
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ],
+                                                            "label": "Yes"
+                                                        }
+                                                    }
+                                                },
+                                                "parameters": [
+                                                    {
+                                                        "name": "__IMTCONN__",
+                                                        "type": "account:google",
+                                                        "label": "Connection",
+                                                        "required": true
+                                                    }
+                                                ],
+                                                "expect": [
+                                                    {
+                                                        "name": "mode",
+                                                        "type": "select",
+                                                        "label": "Search Method",
+                                                        "required": true,
+                                                        "validate": {
+                                                            "enum": [
+                                                                "select",
+                                                                "fromAll",
+                                                                "map"
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "name": "insertUnformatted",
+                                                        "type": "boolean",
+                                                        "label": "Unformatted",
+                                                        "required": true
+                                                    },
+                                                    {
+                                                        "name": "valueInputOption",
+                                                        "type": "select",
+                                                        "label": "Value input option",
+                                                        "validate": {
+                                                            "enum": [
+                                                                "USER_ENTERED",
+                                                                "RAW"
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "name": "insertDataOption",
+                                                        "type": "select",
+                                                        "label": "Insert data option",
+                                                        "validate": {
+                                                            "enum": [
+                                                                "INSERT_ROWS",
+                                                                "OVERWRITE"
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "name": "from",
+                                                        "type": "select",
+                                                        "label": "Drive",
+                                                        "required": true,
+                                                        "validate": {
+                                                            "enum": [
+                                                                "drive",
+                                                                "share",
+                                                                "team"
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "name": "spreadsheetId",
+                                                        "type": "file",
+                                                        "label": "Spreadsheet ID",
+                                                        "required": true
+                                                    },
+                                                    {
+                                                        "name": "sheetId",
+                                                        "type": "select",
+                                                        "label": "Sheet Name",
+                                                        "required": true
+                                                    },
+                                                    {
+                                                        "name": "includesHeaders",
+                                                        "type": "select",
+                                                        "label": "Table contains headers",
+                                                        "required": true,
+                                                        "validate": {
+                                                            "enum": [
+                                                                true,
+                                                                false
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "name": "values",
+                                                        "type": "collection",
+                                                        "label": "Values",
+                                                        "spec": [
+                                                            {
+                                                                "name": "0",
+                                                                "type": "text",
+                                                                "label": "source_url (A)"
+                                                            },
+                                                            {
+                                                                "name": "1",
+                                                                "type": "text",
+                                                                "label": "route (B)"
+                                                            },
+                                                            {
+                                                                "name": "2",
+                                                                "type": "text",
+                                                                "label": "date (C)"
+                                                            },
+                                                            {
+                                                                "name": "3",
+                                                                "type": "text",
+                                                                "label": "cheapest_price (D)"
+                                                            },
+                                                            {
+                                                                "name": "4",
+                                                                "type": "text",
+                                                                "label": "currency (E)"
+                                                            },
+                                                            {
+                                                                "name": "5",
+                                                                "type": "text",
+                                                                "label": "prices_found_count (F)"
+                                                            },
+                                                            {
+                                                                "name": "6",
+                                                                "type": "text",
+                                                                "label": "status (G)"
+                                                            },
+                                                            {
+                                                                "name": "7",
+                                                                "type": "text",
+                                                                "label": "(H)"
+                                                            },
+                                                            {
+                                                                "name": "8",
+                                                                "type": "text",
+                                                                "label": "(I)"
+                                                            },
+                                                            {
+                                                                "name": "9",
+                                                                "type": "text",
+                                                                "label": "(J)"
+                                                            },
+                                                            {
+                                                                "name": "10",
+                                                                "type": "text",
+                                                                "label": "(K)"
+                                                            },
+                                                            {
+                                                                "name": "11",
+                                                                "type": "text",
+                                                                "label": "(L)"
+                                                            },
+                                                            {
+                                                                "name": "12",
+                                                                "type": "text",
+                                                                "label": "(M)"
+                                                            },
+                                                            {
+                                                                "name": "13",
+                                                                "type": "text",
+                                                                "label": "(N)"
+                                                            },
+                                                            {
+                                                                "name": "14",
+                                                                "type": "text",
+                                                                "label": "(O)"
+                                                            },
+                                                            {
+                                                                "name": "15",
+                                                                "type": "text",
+                                                                "label": "(P)"
+                                                            },
+                                                            {
+                                                                "name": "16",
+                                                                "type": "text",
+                                                                "label": "(Q)"
+                                                            },
+                                                            {
+                                                                "name": "17",
+                                                                "type": "text",
+                                                                "label": "(R)"
+                                                            },
+                                                            {
+                                                                "name": "18",
+                                                                "type": "text",
+                                                                "label": "(S)"
+                                                            },
+                                                            {
+                                                                "name": "19",
+                                                                "type": "text",
+                                                                "label": "(T)"
+                                                            },
+                                                            {
+                                                                "name": "20",
+                                                                "type": "text",
+                                                                "label": "(U)"
+                                                            },
+                                                            {
+                                                                "name": "21",
+                                                                "type": "text",
+                                                                "label": "(V)"
+                                                            },
+                                                            {
+                                                                "name": "22",
+                                                                "type": "text",
+                                                                "label": "(W)"
+                                                            },
+                                                            {
+                                                                "name": "23",
+                                                                "type": "text",
+                                                                "label": "(X)"
+                                                            },
+                                                            {
+                                                                "name": "24",
+                                                                "type": "text",
+                                                                "label": "(Y)"
+                                                            },
+                                                            {
+                                                                "name": "25",
+                                                                "type": "text",
+                                                                "label": "(Z)"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 28,
+                                            "module": "util:SetVariable2",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "filter": {
+                                                "name": "",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{22.status}}",
+                                                            "o": "text:notequal",
+                                                            "b": "success"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "name": "status",
+                                                "scope": "roundtrip",
+                                                "value": "not success"
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1556,
+                                                    "y": -132,
+                                                    "name": "store error success"
+                                                },
+                                                "restore": {
+                                                    "expect": {
+                                                        "scope": {
+                                                            "label": "One cycle"
+                                                        }
+                                                    }
+                                                },
+                                                "expect": [
+                                                    {
+                                                        "name": "name",
+                                                        "type": "text",
+                                                        "label": "Variable name",
+                                                        "required": true
+                                                    },
+                                                    {
+                                                        "name": "scope",
+                                                        "type": "select",
+                                                        "label": "Variable lifetime",
+                                                        "required": true,
+                                                        "validate": {
+                                                            "enum": [
+                                                                "roundtrip",
+                                                                "execution"
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "name": "value",
+                                                        "type": "any",
+                                                        "label": "Variable value"
+                                                    }
+                                                ],
+                                                "interface": [
+                                                    {
+                                                        "name": "status",
+                                                        "label": "status",
+                                                        "type": "any"
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 20,
+                            "module": "util:SetVariable2",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "name": "error",
+                                "scope": "roundtrip",
+                                "value": "invalid URL"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 401,
+                                    "y": 446,
+                                    "name": "error / invalid URL"
+                                },
+                                "restore": {
+                                    "expect": {
+                                        "scope": {
+                                            "label": "One cycle"
+                                        }
+                                    }
+                                },
+                                "expect": [
+                                    {
+                                        "name": "name",
+                                        "type": "text",
+                                        "label": "Variable name",
+                                        "required": true
+                                    },
+                                    {
+                                        "name": "scope",
+                                        "type": "select",
+                                        "label": "Variable lifetime",
+                                        "required": true,
+                                        "validate": {
+                                            "enum": [
+                                                "roundtrip",
+                                                "execution"
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "name": "value",
+                                        "type": "any",
+                                        "label": "Variable value"
+                                    }
+                                ],
+                                "interface": [
+                                    {
+                                        "name": "error",
+                                        "label": "error",
+                                        "type": "any"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": false,
+            "slots": null,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": true,
+            "freshVariables": false
+        },
+        "designer": {
+            "orphans": []
+        },
+        "zone": "us2.make.com",
+        "notes": [
+            {
+                "moduleIds": [
+                    18
+                ],
+                "content": "<p><strong>Cheap Flights Scraper \u2013 MCP based workflow </strong></p><p></p><ol><li>Build Search Inputs (URL, Route, Date)</li><li>The workflow first prepares the input values:</li></ol><ul><li>Source URL of the flight search page</li><li>Route (for example NYC\u2013LAX)</li><li>Date</li></ul><p></p><p><strong>These values are used in the next steps.</strong></p><ol><li>Flow control (match format)</li><li>A basic validation is done to check that the inputs (mainly the URL / format) are correct.</li><li>If the input is invalid, the flow goes to the \u201cerror / invalid URL\u201d branch.</li><li>Get Cheapest Flight (MCP)</li><li>The MCP Client loads the given flight search page and extracts the cheapest available flight price.</li><li>Parse MCP Result JSON</li><li>The MCP result comes as a string.</li><li>It is parsed into proper JSON so that individual fields can be used:</li><li>source_url, route, date, cheapest_price, currency, prices_found_count, status.</li><li>Check status of MCP</li><li>A router checks the parsed field status.</li></ol><ul><li>If status is \"success\", the workflow continues on the success route.</li><li>If status is not \"success\", the workflow goes to the fallback route.</li></ul><ol><li>Success route</li><li>When status is \"success\":</li></ol><ul><li>The extracted flight data is saved to Google Sheets (store cheap flight).</li></ul><ol><li>Logical failure route (status is not success)</li><li>If MCP completed but returned no deals or a logical failure:</li></ol><ul><li>The workflow stores the returned information in an error/status variable (store error success / Parse JSON info).</li></ul><ol><li>MCP technical error handler route</li><li>If the MCP module itself fails (network error, timeout, tool error, etc.):</li></ol><ul><li>The error details are stored in MCP Error Info</li><li>The execution is stopped using Break (stop the execution).</li></ul><p></p><p><strong>Overall flow</strong></p><p>Inputs are prepared \u2192 MCP scrapes the page \u2192 result is parsed \u2192 status is checked \u2192</p><p>success goes to Google Sheets, logical failures are stored, and technical failures are handled by the MCP error handler and stop the scenario.</p>",
+                "isFilterNote": false,
+                "metadata": {
+                    "color": "#9138FE"
+                }
+            }
+        ]
+    }
+}
